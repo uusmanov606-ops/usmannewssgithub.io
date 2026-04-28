@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KGZ7 | Global News Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Outfit', sans-serif; background-color: #050505; color: #eee; }
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .news-card:hover { transform: translateY(-8px); border-color: #ef4444; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .modal-active { overflow: hidden; }
+    </style>
+</head>
+<body class="antialiased">
+
+    <nav class="sticky top-0 z-40 glass border-b border-white/10 px-6 py-4">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="text-3xl font-black tracking-tighter italic">KGZ<span class="text-red-600 font-extrabold">7</span></div>
+            <div class="flex items-center space-x-4">
+                <div class="hidden sm:block text-[10px] uppercase tracking-widest text-gray-500 font-bold">Следующее обновление</div>
+                <div id="timer" class="bg-red-600/10 text-red-500 px-4 py-1 rounded-full border border-red-600/20 font-mono text-sm tracking-tighter font-bold">
+                    60:00
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <header class="max-w-7xl mx-auto px-6 py-12 text-center sm:text-left">
+        <h1 class="text-5xl md:text-7xl font-black mb-4 uppercase tracking-tight">Global <span class="text-red-600">Pulse</span></h1>
+        <p class="text-gray-400 max-w-2xl text-lg font-light">12 ключевых событий мира за последний час. Объективность. Скорость. KGZ7.</p>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 pb-20">
+        <div id="news-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            </div>
+    </main>
+
+    <div id="newsModal" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4">
+        <div class="absolute inset-0 bg-black/90 backdrop-blur-md" onclick="closeModal()"></div>
+        <div class="glass relative max-w-2xl w-full rounded-3xl p-8 shadow-2xl animate-in zoom-in duration-300">
+            <button onclick="closeModal()" class="absolute top-6 right-6 text-gray-400 hover:text-white text-2xl">&times;</button>
+            <div id="modalContent"></div>
+        </div>
+    </div>
+
+    <script>
+        // База данных 12 глобальных новостей
+        const newsData = [
+            { id: 1, tag: "Космос", title: "Миссия на Марс достигла орбиты", short: "Первый гражданский модуль успешно развернут.", full: "Сегодня утром международный экипаж сообщил о полной готовности к спуску. Это первый случай в истории, когда частная компания KGZ7 Space Dynamics обеспечивает логистику на таком уровне. Подготовка заняла 14 лет." },
+            { id: 2, tag: "IT", title: "ИИ превзошел Тьюринга", short: "Новая модель GPT-7 прошла тест на человечность.", full: "В ходе эксперимента 99% судей не смогли отличить ответы алгоритма от человеческих. Эксперты обсуждают этические нормы использования таких технологий в политике и праве." },
+            { id: 3, tag: "Эко", title: "Океан очищен на 12%", short: "Новая система фильтров показала рекорд.", full: "Глобальная инициатива по очистке Большого тихоокеанского мусорного пятна принесла плоды. Использование нано-роботов позволило собрать микропластик без вреда для фауны." },
+            { id: 4, tag: "Экономика", title: "Биткоин заменил золото?", short: "Мировые банки переходят на крипто-резервы.", full: "Центральный банк Швейцарии объявил о переносе 20% золотовалютных резервов в цифровые активы. Это вызвало цепную реакцию на всех биржах мира." },
+            { id: 5, tag: "Авто", title: "Летающее такси в Токио", short: "Запуск коммерческих рейсов начался сегодня.", full: "Токио стал первым мегаполисом, внедрившим воздушные коридоры для дронов-такси. Стоимость поездки сопоставима с обычным бизнес-классом на земле." },
+            { id: 6, tag: "Наука", title: "Победа над деменцией", short: "Лекарство прошло финальные тесты.", full: "Медицинский центр в Цюрихе опубликовал отчет: новая терапия восстанавливает нейронные связи у пациентов на ранних стадиях. Массовое производство начнется через месяц." },
+            { id: 7, tag: "Спорт", title: "Олимпиада в Метавселенной", short: "Цифровые атлеты соревнуются за реальное золото.", full: "МОК официально признал виртуальные дисциплины частью олимпийской программы. Зрители могут присутствовать на трибунах через VR-гарнитуры из любой точки мира." },
+            { id: 8, tag: "Политика", title: "Единая валюта Азии", short: "15 стран подписали историческое соглашение.", full: "Новая валюта 'AS-Unit' начнет хождение с января. Это прямой вызов доминированию доллара и евро на восточных рынках." },
+            { id: 9, tag: "Техно", title: "Смартфоны уходят в прошлое", short: "Представлен первый голографический браслет.", full: "Компания Neural-Link презентовала устройство, которое проецирует интерфейс прямо на сетчатку глаза. Продажи в KGZ7 Store стартуют в пятницу." },
+            { id: 10, tag: "Климат", title: "Сахара зацвела", short: "Масштабное озеленение пустыни дает плоды.", full: "Благодаря технологии опреснения вод из Атлантики, тысячи гектаров бывших песков превратились в плодородные земли за рекордные 5 лет." },
+            { id: 11, tag: "Кино", title: "Оскар для Нейросети", short: "Фильм без актеров-людей получил награду.", full: "Картина 'Цифровой рассвет' была полностью создана ИИ: от сценария до рендеринга лиц. Академия изменила правила приема заявок." },
+            { id: 12, tag: "Энергия", title: "Термоядерный синтез запущен", short: "Мир получил бесконечную чистую энергию.", full: "Реактор во Франции выдал стабильную мощность в течение 48 часов. Это означает конец эры ископаемого топлива и снижение цен на электричество в 10 раз." }
+        ];
+
+        // Функция рендеринга новостей
+        function renderNews() {
+            const container = document.getElementById('news-container');
+            container.innerHTML = newsData.map(news => `
+                <div class="news-card glass p-6 rounded-3xl flex flex-col justify-between group">
+                    <div>
+                        <span class="text-xs font-bold text-red-500 uppercase tracking-widest">${news.tag}</span>
+                        <h3 class="text-xl font-bold mt-3 leading-tight group-hover:text-red-500 transition-colors">${news.title}</h3>
+                        <p class="text-gray-400 text-sm mt-4 leading-relaxed">${news.short}</p>
+                    </div>
+                    <button onclick="openModal(${news.id})" class="mt-8 bg-white/5 hover:bg-red-600 text-white text-xs font-bold py-3 rounded-xl transition-all duration-300">
+                        ЧИТАТЬ ПОЛНОСТЬЮ
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // Логика модального окна
+        function openModal(id) {
+            const news = newsData.find(n => n.id === id);
+            const modal = document.getElementById('newsModal');
+            const content = document.getElementById('modalContent');
+            
+            content.innerHTML = `
+                <span class="text-red-500 font-bold uppercase text-xs tracking-widest">${news.tag}</span>
+                <h2 class="text-3xl font-black mt-4 mb-6 leading-tight">${news.title}</h2>
+                <p class="text-gray-300 leading-loose text-lg font-light">${news.full}</p>
+                <div class="mt-8 pt-6 border-t border-white/10 text-gray-500 text-sm">
+                    Источник: Глобальная сеть KGZ7 Intelligence
+                </div>
+            `;
+            
+            modal.classList.remove('hidden');
+            document.body.classList.add('modal-active');
+        }
+
+        function closeModal() {
+            document.getElementById('newsModal').classList.add('hidden');
+            document.body.classList.remove('modal-active');
+        }
+
+        // Таймер обратного отсчета (1 час)
+        let timeLeft = 3600;
+        const timerElement = document.getElementById('timer');
+
+        function updateTimer() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            timerElement.innerHTML = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+            
+            if (timeLeft === 0) {
+                timeLeft = 3600; // Сброс
+                console.log("Новости обновлены!"); 
+            } else {
+                timeLeft--;
+            }
+        }
+
+        // Инициализация
+        renderNews();
+        setInterval(updateTimer, 1000);
+    </script>
+</body>
+</html>
